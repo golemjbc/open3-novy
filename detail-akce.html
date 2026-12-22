@@ -233,6 +233,15 @@
 
     function renderEventDetail(event, members) {
       const isFreeEvent = !event.cena || event.cena.trim() === '' || parseFloat(event.cena) === 0;
+      // Zdarma je akce JEN s výslovnou cenou 0; prázdná cena = poplatek se teprve určí
+      // (2026-12-22, na žádost). isFreeEvent výš dál znamená "teď se nic neplatí".
+      const isFeeUnknown = !event.cena || event.cena.trim() === '';
+      const freeEventHeadline = isFeeUnknown
+        ? '<strong>🎉 Jsi přihlášený!</strong><p class="form-hint" style="margin:8px 0 0;">Poplatek zatím není určený. Teď nic platit nemusíš, a až bude jasno, dáme ti vědět.</p>'
+        : '<strong>🎉 Jsi přihlášený na akci zdarma!</strong>';
+      // Akce s cenou, ale zatím bez zálohy (třeba "cca 4000") - platí se až později.
+      const payLaterHint = (!isFreeEvent && event.jednorazova !== 'ano' && !(parseFloat(event.zaloha) > 0))
+        ? '<p class="form-hint" style="margin:8px 0 0;">Teď nic platit nemusíš, platební údaje ti pošleme později.</p>' : '';
       const images = parseImageUrls(event.obrazky || event.obrazek || '').map(getSmartImageUrl);
       const prefs = [event.pref_A, event.pref_B, event.pref_C, event.pref_D, event.pref_E].filter(Boolean);
       // Preference "jen jedna možnost" / "povinné" (2026-09-18, na žádost - speed dating,
@@ -308,7 +317,7 @@
 
               ${renderOccupancy(event.obsazenost)}
 
-              <div class="price-tag">${event.cena ? event.cena + ' Kč' : 'Cena bude upřesněna'}</div>
+              <div class="price-tag">${isFeeUnknown ? 'Cena bude upřesněna' : (isFreeEvent ? 'Zdarma' : event.cena + ' Kč')}</div>
 
               ${leadHtml}
               ${discordLinkHtml}
@@ -685,7 +694,7 @@
             // Souhrnná platba (2026-10-20): doplatek je určený dřív, než je zaplacená záloha ->
             // jedna společná platba, na webu rozpis částek.
             const combined = !!data.combined;
-            const label = combined ? 'Záloha + doplatek' : (isFinal ? 'Doplatek' : 'Záloha');
+            const label = combined ? 'Záloha + doplatek' : (event.jednorazova === 'ano' ? 'Platba' : (isFinal ? 'Doplatek' : 'Záloha'));
             const amount = parseFloat(data.deposit_amount);
             const isPar = typUcasti === 'par';
             const amountText = combined
@@ -756,7 +765,7 @@
 
         if (isFreeEvent) {
           showPanel('registration-info', `
-            <strong>🎉 Jsi přihlášený na akci zdarma!</strong>
+            ${freeEventHeadline}
             ${presnaAdresa ? `<p style="margin:8px 0 0;"><strong>Přesné místo konání:</strong> ${presnaAdresa}</p>` : ''}
             ${addToCalendarButtonHtml(presnaAdresaRaw)}
           `);
@@ -785,6 +794,7 @@
         const paymentType = (event.jednorazova === 'ano') ? 'final' : 'deposit';
         showPanel('registration-info', `
           <strong>Jsi přihlášen!</strong> Tvá přihláška byla úspěšně zaregistrována.
+          ${parseFloat(p.doplatek) > 0 ? '' : payLaterHint}
           <p class="form-hint" style="margin:8px 0 0;">Přesné místo konání ti pošleme na Discord a e-mailem, jakmile bude platba potvrzená.</p>
         `);
         loadPaymentInfo(id, userName, p.typ_ucasti, paymentType, idParam);
@@ -982,8 +992,8 @@
               }
               document.getElementById('registration-block').classList.add('hidden');
               showPanel('registration-info', isFreeEvent
-                ? '<strong>🎉 Jsi přihlášený na akci zdarma!</strong>'
-                : '<strong>Jsi přihlášen!</strong> Potvrzení jsme ti poslali i e-mailem.');
+                ? freeEventHeadline
+                : '<strong>Jsi přihlášen!</strong> Potvrzení jsme ti poslali i e-mailem.' + payLaterHint);
               if (!isFreeEvent && data.ooo_id) {
                 loadPaymentInfo(data.ooo_id, data.name || data.email || '', typUcastiG, event.jednorazova === 'ano' ? 'final' : 'deposit', 'ooo_id');
               }
@@ -1051,8 +1061,8 @@
             }
             document.getElementById('registration-block').classList.add('hidden');
             showPanel('registration-info', isFreeEvent
-              ? '<strong>🎉 Jsi přihlášený na akci zdarma!</strong>'
-              : '<strong>Jsi přihlášen!</strong> Tvá přihláška byla úspěšně zaregistrována.');
+              ? freeEventHeadline
+              : '<strong>Jsi přihlášen!</strong> Tvá přihláška byla úspěšně zaregistrována.' + payLaterHint);
 
             if (user?.userId && event.discord_role_zajemce) {
               fetch(API_BASE + '/api/members-register?' +
