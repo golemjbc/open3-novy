@@ -97,7 +97,7 @@
     </div>
   </footer>
 
-  <script src="assets/js/auth.js"></script>
+  <script src="assets/js/auth.js?v=20261222"></script>
   <script src="assets/js/profile-modal.js"></script>
   <script>
     logPageView('akce-list');
@@ -181,12 +181,8 @@
 
     function loadMyRoles(loggedUser) {
       if (!loggedUser || !loggedUser.userId) return Promise.resolve({});
-      return fetch(API_BASE + '/api/members')
-        .then(r => r.ok ? r.json() : Promise.reject(r.status))
-        .then(members => {
-          const me = members.find(m => m.user_id === loggedUser.userId);
-          return (me && me.roles) || {};
-        })
+      return loadMembersList()
+        .then(myRolesFromMembers)
         .catch(() => ({}));
     }
 

@@ -421,7 +421,7 @@
     </div>
   </footer>
 
-  <script src="assets/js/auth.js"></script>
+  <script src="assets/js/auth.js?v=20261222"></script>
   <script src="assets/js/profile-modal.js"></script>
   <script src="assets/js/member-modal.js"></script>
   <script>
@@ -488,8 +488,7 @@
     let selectedOrganizatoriIds = [];
 
     function loadMembersForOrganizatori() {
-      return fetch(API_BASE + '/api/members')
-        .then(r => r.json())
+      return loadMembersList()
         .then(list => {
           membersForOrganizatori = (list || [])
             .filter(m => m.roles && m.roles.ooo_id)
@@ -504,10 +503,9 @@
     // organizátorech (ti jen pro Radu), tohle smí i Spolupracovník/organizátor.
     let discordMembersForPartner = [];
     function loadMembersForPartner() {
-      return fetch(API_BASE + '/api/members')
-        .then(r => r.json())
+      return loadMembersList()
         .then(list => {
-          discordMembersForPartner = (list || []).map(m => ({
+          discordMembersForPartner = (list || []).filter(m => m.user_id).map(m => ({
             userId: m.user_id,
             oooId: m.roles.ooo_id || null,
             displayName: m.roles['Zobrazované jméno'] || m.roles['Uživatelské jméno'] || 'Neznámý',
@@ -567,8 +565,8 @@
           (m.displayName.toLowerCase().includes(q) || m.username.toLowerCase().includes(q))
         ).slice(0, 8);
         dropdown.innerHTML = matches.map(m =>
-          `<div class="autocomplete-item" data-user-id="${m.userId}" data-display-name="${m.displayName}" data-username="${m.username}">
-             <strong>${m.displayName}</strong><small>${m.username}</small>
+          `<div class="autocomplete-item" data-user-id="${oooEsc(m.userId)}" data-display-name="${oooEsc(m.displayName)}" data-username="${oooEsc(m.username)}">
+             <strong>${oooEsc(m.displayName)}</strong><small>${oooEsc(m.username)}</small>
            </div>`
         ).join('');
         dropdown.style.display = matches.length ? 'block' : 'none';
@@ -625,7 +623,7 @@
         const m = membersForOrganizatori.find(x => x.ooo_id === id);
         const label = m ? m.jmeno : id;
         return `<span style="display:inline-flex; align-items:center; gap:4px; background:var(--bg-alt); padding:3px 8px; border-radius:999px; font-size:0.76rem;">
-          ${label}
+          ${oooEsc(label)}
           <button type="button" data-remove-organizer="${id}" style="border:none; background:none; cursor:pointer; font-weight:700; font-size:0.9rem; line-height:1; padding:0;">×</button>
         </span>`;
       }).join('');
@@ -645,7 +643,7 @@
           .filter(m => !selectedOrganizatoriIds.includes(m.ooo_id))
           .filter(m => m.jmeno.toLowerCase().includes(q))
           .slice(0, 8);
-        organizatorDropdown.innerHTML = matches.map(m => `<div class="autocomplete-item" data-ooo="${m.ooo_id}"><strong>${m.jmeno}</strong></div>`).join('');
+        organizatorDropdown.innerHTML = matches.map(m => `<div class="autocomplete-item" data-ooo="${m.ooo_id}"><strong>${oooEsc(m.jmeno)}</strong></div>`).join('');
         organizatorDropdown.style.display = matches.length ? 'block' : 'none';
       });
       organizatorDropdown.addEventListener('click', (e) => {
@@ -988,14 +986,14 @@
       // co je v allEvents, to se má zobrazit).
       container.innerHTML = allEvents.map(e => `
         <div class="admin-event-card" style="${e.is_past ? 'opacity:0.6;' : ''}">
-          <h3>${e.nazev || e.event_id}${e.is_past ? ' <span class="form-hint" style="font-weight:400;">(proběhlo)</span>' : ''}</h3>
+          <h3>${oooEsc(e.nazev || e.event_id)}${e.is_past ? ' <span class="form-hint" style="font-weight:400;">(proběhlo)</span>' : ''}</h3>
           <div class="admin-event-meta">${e.event_id} · typ ${e.typ_akce} · ${e.registrations_count} přihlášek / ${e.participants_count} účastníků (záloha OK: ${e.deposit_ok_count}, doplatek OK: ${e.doplatek_ok_count})${e.waitlist_count ? ` · <strong>${e.waitlist_count} na čekačce</strong>` : ''}</div>
           <div class="admin-event-actions">
             <button class="btn btn-outline btn-sm" data-action="edit" data-event="${e.event_id}">Upravit</button>
             <button class="btn btn-outline btn-sm" data-action="registrations" data-event="${e.event_id}">Přihlášky</button>
-            <button class="btn btn-outline btn-sm" data-action="message" data-event="${e.event_id}" data-nazev="${(e.nazev || e.event_id).replace(/"/g, '&quot;')}">Odeslat zprávu</button>
+            <button class="btn btn-outline btn-sm" data-action="message" data-event="${e.event_id}" data-nazev="${oooEsc(e.nazev || e.event_id)}">Odeslat zprávu</button>
             <button class="btn btn-outline btn-sm" data-action="copy" data-event="${e.event_id}">Kopírovat jako novou akci</button>
-            <button class="btn btn-outline btn-sm" data-action="delete" data-event="${e.event_id}" data-nazev="${(e.nazev || e.event_id).replace(/"/g, '&quot;')}" style="margin-left:auto; color:#b42318; border-color:#b42318;">Zrušit akci</button>
+            <button class="btn btn-outline btn-sm" data-action="delete" data-event="${e.event_id}" data-nazev="${oooEsc(e.nazev || e.event_id)}" style="margin-left:auto; color:#b42318; border-color:#b42318;">Zrušit akci</button>
           </div>
         </div>
       `).join('');
@@ -1165,7 +1163,7 @@
                   <thead><tr><th>Jméno</th><th>ooo_id</th><th>Kontakt</th><th>Typ účasti</th><th>Preference</th><th>Záloha</th><th>Doplatek</th><th>Docházka</th><th>Účast</th></tr></thead>
                   <tbody>
                     ${sortedRegistrations.map((r, i) => {
-                      const partnerBtn = `<button type="button" class="pay-link" data-edit-partner="1" data-ooo="${r.ooo_id || ''}" data-user="${r.user_id || ''}" data-jmeno="${(r.jmeno || '').replace(/"/g, '&quot;')}" data-partner="${(isSelfPartner(r.partner_discord, r.user_id) ? '' : (r.partner_discord || '')).replace(/"/g, '&quot;')}">${r.partner_discord && !isSelfPartner(r.partner_discord, r.user_id) ? 'Upravit' : 'Doplnit'}</button>`;
+                      const partnerBtn = `<button type="button" class="pay-link" data-edit-partner="1" data-ooo="${r.ooo_id || ''}" data-user="${r.user_id || ''}" data-jmeno="${oooEsc(r.jmeno)}" data-partner="${oooEsc(isSelfPartner(r.partner_discord, r.user_id) ? '' : r.partner_discord)}">${r.partner_discord && !isSelfPartner(r.partner_discord, r.user_id) ? 'Upravit' : 'Doplnit'}</button>`;
                       const partnerNameVal = partnerName(r.partner_discord, r.user_id);
                       const partnerOooIdVal = partnerOooId(r.partner_discord, r.user_id);
                       // Rozklikávací partner (2026-09-18, na žádost - "pokud jsou partneři
@@ -1175,12 +1173,12 @@
                       const partnerDiscordIdVal = partnerOooIdVal ? partnerDiscordId(r.partner_discord) : null;
                       const partnerNameHtml = partnerNameVal
                         ? (partnerOooIdVal
-                          ? `${memberAvatarImg(partnerDiscordIdVal)}<button type="button" class="member-link" data-ooo="${partnerOooIdVal}" data-discord="${partnerDiscordIdVal || ''}">${partnerNameVal.replace(/</g, '&lt;')}</button>`
-                          : partnerNameVal.replace(/</g, '&lt;'))
+                          ? `${memberAvatarImg(partnerDiscordIdVal)}<button type="button" class="member-link" data-ooo="${partnerOooIdVal}" data-discord="${partnerDiscordIdVal || ''}">${oooEsc(partnerNameVal)}</button>`
+                          : oooEsc(partnerNameVal))
                         : 'Nezadán';
                       return `
                       <tr${r.odhlaseno_datum ? ' class="reg-row-cancelled"' : ''}>
-                        <td data-label="Jméno">${(r.ooo_id || r.user_id) ? `${memberAvatarImg(r.user_id)}<button type="button" class="member-link" data-ooo="${r.ooo_id || ''}" data-discord="${r.user_id || ''}">${r.jmeno || r.email || r.ooo_id || r.user_id}</button>${memberNameSuffixHtml(r.poznamka_admin)}` : (r.jmeno || '—')}${r.nahradnik && !r.odhlaseno_datum ? ' <span class="pay-status pay-status--pending">Na čekačce</span>' : ''}${r.typ_ucasti === 'par' ? `
+                        <td data-label="Jméno">${(r.ooo_id || r.user_id) ? `${memberAvatarImg(r.user_id)}<button type="button" class="member-link" data-ooo="${r.ooo_id || ''}" data-discord="${r.user_id || ''}">${oooEsc(r.jmeno || r.email || r.ooo_id || r.user_id)}</button>${memberNameSuffixHtml(r.poznamka_admin)}` : oooEsc(r.jmeno || '—')}${r.nahradnik && !r.odhlaseno_datum ? ' <span class="pay-status pay-status--pending">Na čekačce</span>' : ''}${r.typ_ucasti === 'par' ? `
                           <div class="partner-display">
                             <span>${partnerNameHtml}</span>
                             ${partnerBtn}
@@ -1189,9 +1187,9 @@
                           <div class="partner-display">
                             <span>${partnerOooIdVal || 'Nezadán'}</span>
                           </div>` : ''}</td>
-                        <td data-label="Kontakt">${r.email || ''}${r.telefon ? ' · ' + r.telefon : ''}</td>
-                        <td data-label="Typ účasti">${r.typ_ucasti || ''}</td>
-                        <td data-label="Preference">${r.preference_short || '—'}</td>
+                        <td data-label="Kontakt">${oooEsc(r.email)}${r.telefon ? ' · ' + oooEsc(r.telefon) : ''}</td>
+                        <td data-label="Typ účasti">${oooEsc(r.typ_ucasti)}</td>
+                        <td data-label="Preference">${oooEsc(r.preference_short || '—')}</td>
                         <td data-label="Záloha">${payCell({
                           amount: r.deposit || 0,
                           isOk: (r.deposit_status || '').toUpperCase() === 'OK',
@@ -1216,10 +1214,10 @@
                           ? `Zrušeno ${r.odhlaseno_datum}${r.vraceno_castka ? ' (vráceno ' + r.vraceno_castka + ' Kč)' : ''}`
                           : (r.nahradnik ? `
                             <div style="display:flex; flex-wrap:wrap; align-items:center; gap:6px;">
-                              <button type="button" class="btn btn-outline btn-sm" data-promote="1" data-ooo="${r.ooo_id || ''}" data-user="${r.user_id || ''}" data-jmeno="${(r.jmeno || r.email || r.ooo_id || r.user_id || '').replace(/"/g, '&quot;')}">Povýšit</button>
-                              <button class="btn btn-outline btn-sm" data-cancel="1" data-ooo="${r.ooo_id || ''}" data-user="${r.user_id || ''}" data-jmeno="${(r.jmeno || r.email || r.ooo_id || r.user_id || '').replace(/"/g, '&quot;')}" data-deposit="0" data-doplatek="0">Zrušit účast</button>
+                              <button type="button" class="btn btn-outline btn-sm" data-promote="1" data-ooo="${r.ooo_id || ''}" data-user="${r.user_id || ''}" data-jmeno="${oooEsc(r.jmeno || r.email || r.ooo_id || r.user_id)}">Povýšit</button>
+                              <button class="btn btn-outline btn-sm" data-cancel="1" data-ooo="${r.ooo_id || ''}" data-user="${r.user_id || ''}" data-jmeno="${oooEsc(r.jmeno || r.email || r.ooo_id || r.user_id)}" data-deposit="0" data-doplatek="0">Zrušit účast</button>
                             </div>
-                          ` : `<button class="btn btn-outline btn-sm" data-cancel="1" data-ooo="${r.ooo_id || ''}" data-user="${r.user_id || ''}" data-jmeno="${(r.jmeno || r.email || r.ooo_id || r.user_id || '').replace(/"/g, '&quot;')}" data-deposit="${(r.deposit_status || '').toUpperCase() === 'OK' ? (r.deposit || 0) : 0}" data-doplatek="${(r.doplatek_status || '').toUpperCase() === 'OK' ? (r.doplatek || 0) : 0}">Zrušit účast</button>`)}
+                          ` : `<button class="btn btn-outline btn-sm" data-cancel="1" data-ooo="${r.ooo_id || ''}" data-user="${r.user_id || ''}" data-jmeno="${oooEsc(r.jmeno || r.email || r.ooo_id || r.user_id)}" data-deposit="${(r.deposit_status || '').toUpperCase() === 'OK' ? (r.deposit || 0) : 0}" data-doplatek="${(r.doplatek_status || '').toUpperCase() === 'OK' ? (r.doplatek || 0) : 0}">Zrušit účast</button>`)}
                         </td>
                       </tr>
                     `; }).join('')}
@@ -1389,7 +1387,7 @@
       const overlay = document.getElementById('cancel-modal-overlay');
       const bodyEl = document.getElementById('cancel-modal-body');
       bodyEl.innerHTML = `
-        <h3>Zrušit účast — ${jmeno}</h3>
+        <h3>Zrušit účast — ${oooEsc(jmeno)}</h3>
         <p class="member-modal-contact">Zaplaceno celkem (podle stavu záloha/doplatek): <strong>${paidTotal} Kč</strong>. Částku lze upravit, pokud se má vrátit jen část.</p>
         <label class="member-notes-label">Kolik vrátit (Kč)
           <input type="number" id="cancel-refund-amount" min="0" step="1" value="${paidTotal}" style="width:100%; padding:8px 10px; border-radius:8px; border:1.5px solid var(--border); box-sizing:border-box; margin-top:4px;">
@@ -1419,7 +1417,7 @@
           .then(res => {
             if (!res.ok) { document.getElementById('cancel-modal-msg').textContent = 'Chyba: ' + (res.error || 'neznámá'); return; }
             bodyEl.innerHTML = `
-              <h3>Účast zrušena — ${jmeno}</h3>
+              <h3>Účast zrušena — ${oooEsc(jmeno)}</h3>
               <p class="member-modal-contact">Vratka: <strong>${res.vraceno_castka} Kč</strong>, VS: <strong>${res.vs}</strong></p>
               ${res.qr_base64
                 ? `<img src="data:image/png;base64,${res.qr_base64}" alt="QR platba vratky" style="max-width:220px; display:block; margin:12px 0;"><p class="member-modal-contact" style="white-space:pre-line;">${res.payment_text || ''}</p>`

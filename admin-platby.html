@@ -131,7 +131,7 @@
     </div>
   </footer>
 
-  <script src="assets/js/auth.js"></script>
+  <script src="assets/js/auth.js?v=20261222"></script>
   <script src="assets/js/profile-modal.js"></script>
   <script src="assets/js/member-modal.js"></script>
   <script>
@@ -156,7 +156,7 @@
 
     function eventSelectOptions(selectedEventId) {
       return '<option value="">— vyber akci —</option>' + allEventsForSelect.map(e =>
-        `<option value="${e.event_id}" ${e.event_id === selectedEventId ? 'selected' : ''}>${e.nazev || e.event_id} (${e.event_id})</option>`
+        `<option value="${e.event_id}" ${e.event_id === selectedEventId ? 'selected' : ''}>${oooEsc(e.nazev || e.event_id)} (${oooEsc(e.event_id)})</option>`
       ).join('');
     }
 
@@ -185,18 +185,18 @@
           <div class="fio-row-top">
             <div>
               <span class="fio-amt ${p.castka >= 0 ? 'positive' : 'negative'}">${p.castka >= 0 ? '+' : ''}${p.castka} ${p.mena || 'Kč'}</span>
-              <span class="fio-meta">${p.datum || ''}${p.vs ? ' · VS ' + p.vs : ''}</span>
+              <span class="fio-meta">${p.datum || ''}${p.vs ? ' · VS ' + oooEsc(p.vs) : ''}</span>
             </div>
             <div>${stavLabel(p.stav)}</div>
           </div>
           <div class="fio-meta">
-            ${p.event_nazev || p.event_id ? `Akce: ${p.event_nazev || p.event_id}` : ''}
-            ${p.jmeno || p.ooo_id ? ` · Osoba: ${p.jmeno || p.ooo_id}` : ''}
+            ${p.event_nazev || p.event_id ? `Akce: ${oooEsc(p.event_nazev || p.event_id)}` : ''}
+            ${p.jmeno || p.ooo_id ? ` · Osoba: ${oooEsc(p.jmeno || p.ooo_id)}` : ''}
             ${p.typ_platby ? ` · ${typPlatbyLabel(p.typ_platby)}` : ''}
           </div>
-          ${p.nazev_protiuctu || p.protiucet ? `<div class="fio-meta">Protiúčet: ${p.nazev_protiuctu || ''} ${p.protiucet || ''}</div>` : ''}
-          ${p.zprava ? `<div class="fio-meta">Zpráva: ${p.zprava}</div>` : ''}
-          ${p.poznamka ? `<div class="fio-poznamka">${p.poznamka}</div>` : ''}
+          ${p.nazev_protiuctu || p.protiucet ? `<div class="fio-meta">Protiúčet: ${oooEsc(p.nazev_protiuctu)} ${oooEsc(p.protiucet)}</div>` : ''}
+          ${p.zprava ? `<div class="fio-meta">Zpráva: ${oooEsc(p.zprava)}</div>` : ''}
+          ${p.poznamka ? `<div class="fio-poznamka">${oooEsc(p.poznamka)}</div>` : ''}
           ${unresolved.includes(p.stav) ? `
             <div class="fio-actions">
               <button type="button" class="fio-link" data-toggle-match="${p.fio_id}">Spárovat ručně</button>
@@ -209,7 +209,7 @@
               </div>
               <div class="form-group">
                 <label>ooo_id (Google)</label>
-                <input type="text" data-field="ooo_id" value="${p.ooo_id || ''}" placeholder="např. 00069">
+                <input type="text" data-field="ooo_id" value="${oooEsc(p.ooo_id)}" placeholder="např. 00069">
               </div>
               <div class="form-group">
                 <label>Discord user_id</label>

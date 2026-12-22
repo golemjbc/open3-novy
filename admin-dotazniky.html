@@ -118,7 +118,7 @@
     </div>
   </footer>
 
-  <script src="assets/js/auth.js"></script>
+  <script src="assets/js/auth.js?v=20261222"></script>
   <script src="assets/js/profile-modal.js"></script>
   <script src="assets/js/member-modal.js"></script>
   <script>
@@ -162,12 +162,12 @@
               ${list.map(q => `
                 <tr>
                   <td data-label="Jméno">
-                    ${memberAvatarImg(q.discord_id)}<button type="button" class="member-link" data-ooo="${q.ooo_id || ''}" data-row-index="${q.row_index}">${q.jmeno_prezdivka || q.discord_jmeno_historicke || '(bez jména)'}</button>
+                    ${memberAvatarImg(q.discord_id)}<button type="button" class="member-link" data-ooo="${q.ooo_id || ''}" data-row-index="${q.row_index}">${oooEsc(q.jmeno_prezdivka || q.discord_jmeno_historicke || '(bez jména)')}</button>
                     ${!q.ooo_id ? ' <span class="member-roles-cell" title="Starý import bez napojení na profil">(starý dotazník)</span>' : ''}
-                    ${(q.discord_jmeno || q.discord_username) ? `<div class="form-hint" style="margin-top:2px;">${[q.discord_jmeno, q.discord_username ? '@' + q.discord_username : ''].filter(Boolean).join(' / ')}</div>` : ''}
+                    ${(q.discord_jmeno || q.discord_username) ? `<div class="form-hint" style="margin-top:2px;">${oooEsc([q.discord_jmeno, q.discord_username ? '@' + q.discord_username : ''].filter(Boolean).join(' / '))}</div>` : ''}
                   </td>
                   <td data-label="Vyplněno">${formatTimestamp(q.timestamp)}</td>
-                  <td data-label="Patron" title="${(q.patron_kdo_historicky || '').replace(/"/g, '&quot;')}">${q.patron_normalized || q.patron_kdo_historicky || '—'}</td>
+                  <td data-label="Patron" title="${oooEsc(q.patron_kdo_historicky)}">${oooEsc(q.patron_normalized || q.patron_kdo_historicky || '—')}</td>
                   <td data-label="Kontakt">${q.probehl_kontakt ? '✓' : '✗'}</td>
                   <td data-label="Setkání">${q.osobni_setkani ? '✓' : '✗'}</td>
                   <td data-label="Stav">${q.resolved ? '✓ schváleno' : '⏳ čeká'}</td>

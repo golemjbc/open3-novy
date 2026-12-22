@@ -21,6 +21,32 @@ function loadPublicEvents(needEventId) {
   });
   return Promise.any([snap, api]).catch(() => api); // obojí selhalo -> chyba z API
 }
+// Bezpečné vložení cizího textu do HTML (2026-12-22, revize) - jména, partner, zprávy z banky
+// atd. píšou lidé sami, bez tohohle by šlo přes ně do administrace propašovat vlastní kód.
+function oooEsc(value) {
+  return String(value == null ? '' : value).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+// Seznam členů (2026-12-22): backend ho dává jen přihlášeným - vlastní role (řádek `me: true`)
+// a jména ostatních pro výběr partnera. Nepřihlášený/vypršelý = prázdný seznam, ne chyba.
+function loadMembersList() {
+  const user = getLoggedUser();
+  if (!user || !user.userId || (!getGhostTarget() && isSessionExpired(user))) return Promise.resolve([]);
+  const payload = getIdentityPayload(user);
+  if (!payload) return Promise.resolve([]);
+  return fetch(API_BASE + '/api/members', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload),
+  }).then(r => {
+    if (r.status === 401) return [];
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    return r.json();
+  });
+}
+function myRolesFromMembers(members) {
+  const me = (members || []).find(m => m.me);
+  return (me && me.roles) || {};
+}
+
 const DISCORD_AUTH_URL =
   "https://discord.com/oauth2/authorize?client_id=1452709238601154580&response_type=code&" +
   "redirect_uri=https%3A%2F%2Fooo-functions-hjajhxe2b4aqgqc5.westeurope-01.azurewebsites.net%2Fapi%2Flogin-callback&" +
@@ -546,6 +572,8 @@ function initAuthUI() {
   initSpeedDatingNavLink(stored);
 
   window.addEventListener('message', function (event) {
+    // Přihlášení přijmout jen od vlastního backendu, ne od cizí stránky (2026-12-22).
+    if (event.origin !== API_BASE) return;
     const data = event.data;
     if (!data || data.type !== 'ooo-discord-login') return;
     localStorage.setItem('oooUser', JSON.stringify(data.user));

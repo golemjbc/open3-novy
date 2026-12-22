@@ -71,7 +71,7 @@
     </div>
   </footer>
 
-  <script src="assets/js/auth.js"></script>
+  <script src="assets/js/auth.js?v=20261222"></script>
   <script src="assets/js/profile-modal.js"></script>
   <script>
     // Po přihlášení přes hlavičku (na téhle stránce často z access-denied stavu, kdy
@@ -163,9 +163,7 @@
       // Seznam členů potřebuje jen přihlášený (kontrola rolí, výběr partnera) -
       // nepřihlášenému se vůbec nenačítá.
       const loggedAtLoad = getLoggedUser();
-      const membersPromise = (loggedAtLoad && loggedAtLoad.userId)
-        ? fetch(API_BASE + '/api/members').then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
-        : Promise.resolve([]);
+      const membersPromise = (loggedAtLoad && loggedAtLoad.userId) ? loadMembersList() : Promise.resolve([]);
       // Veřejná akce (typ A) role ke zobrazení nepotřebuje - i přihlášenému se vykreslí
       // hned a seznam členů (jen pro našeptávač partnera) se do stejného pole doplní, až
       // dorazí. Typy B/C na členy počkají (kontrola rolí rozhoduje, co se zobrazí).
@@ -194,11 +192,7 @@
         // 🔒 Kontrola oprávnění - stejná logika jako na produkci (přihlášení + discord_role_required)
         const loggedUser = getLoggedUser();
         const isLoggedIn = !!loggedUser && !!loggedUser.userId;
-        let myRoles = {};
-        if (isLoggedIn) {
-          const me = members.find(m => m.user_id === loggedUser.userId);
-          myRoles = (me && me.roles) || {};
-        }
+        const myRoles = isLoggedIn ? myRolesFromMembers(members) : {};
         const requiredRoles = event.discord_role_required || '';
         const isPublicEvent = event.typ_akce === 'A';
         // Typ B (Google) i typ C (Google i Discord, 2026-08-24) - stejná výjimka jako v
@@ -348,9 +342,7 @@
                 const isDiscordUser = !!currentUser && !isGoogleUser;
                 let hasRoleForCurrentUser = true;
                 if (isDiscordUser && event.typ_akce === 'C') {
-                  const me = members.find(m => m.user_id === currentUser.userId);
-                  const myRolesHere = (me && me.roles) || {};
-                  hasRoleForCurrentUser = userHasRequiredRole(event.discord_role_required || '', myRolesHere);
+                  hasRoleForCurrentUser = userHasRequiredRole(event.discord_role_required || '', myRolesFromMembers(members));
                 }
                 const usesUnifiedForm = (isGoogleUser && isSupportedByGoogle) || (isDiscordUser && event.typ_akce === 'C' && !hasRoleForCurrentUser);
 
@@ -388,6 +380,14 @@
                             <input type="radio" name="typUcastiG" id="typParG" value="par">
                             <label for="typParG">Pár</label>
                           </div>
+                        </div>
+                        <div class="form-group hidden" id="partner-groupG">
+                          <label class="form-label" for="partnerDiscordG">Jméno partnera</label>
+                          <div class="autocomplete-wrap">
+                            <input type="text" class="form-control" id="partnerDiscordG" placeholder="Začni psát jméno…">
+                            <div class="autocomplete-dropdown" id="partner-dropdownG"></div>
+                          </div>
+                          <div class="form-hint">Je partner na našem Discordu? Vyber ho z nabídky, pokud se zobrazí. Jinak stačí napsat jméno.</div>
                         </div>
                         <div class="form-group">
                           <label class="form-label">Preference</label>
@@ -487,31 +487,30 @@
       if (galleryPrev) galleryPrev.addEventListener('click', () => goToSlide(galleryIndex - 1));
       if (galleryNext) galleryNext.addEventListener('click', () => goToSlide(galleryIndex + 1));
 
-      const partnerGroup = document.getElementById('partner-group');
-      const typSingleEl = document.getElementById('typSingle');
-      const typParEl = document.getElementById('typPar');
-      if (typSingleEl) typSingleEl.addEventListener('change', function () { if (this.checked) partnerGroup.classList.add('hidden'); });
-      if (typParEl) typParEl.addEventListener('change', function () { if (this.checked) partnerGroup.classList.remove('hidden'); });
-
-      // Partner autocomplete (stejná logika jako produkce, jen nový markup)
-      // Počítá se až při psaní - u akce typu A se seznam členů může donačítat na pozadí.
-      const discordMembersList = () => members.map(m => {
+      // Partner u páru - stejné pole v obou formulářích (Discord bez přípony, Google/společný
+      // s příponou G; do 2026-12-22 ho Google formulář neměl vůbec).
+      // Seznam se počítá až při psaní - u akce typu A se členové donačítají na pozadí.
+      const discordMembersList = () => members.filter(m => m.user_id && !m.me).map(m => {
         const displayName = m.roles['Zobrazované jméno'] || m.roles['Uživatelské jméno'] || 'Neznámý';
         const username = m.roles['Uživatelské jméno'] || 'Neznámý';
         return { userId: m.user_id, displayName, username };
       });
-      const partnerInput = document.getElementById('partnerDiscord');
-      const dropdown = document.getElementById('partner-dropdown');
-      if (partnerInput) {
-        partnerInput.addEventListener('input', function () {
+      function setupPartnerField(suffix) {
+        const input = document.getElementById('partnerDiscord' + suffix);
+        if (!input) return null;
+        const group = document.getElementById('partner-group' + suffix);
+        const dropdown = document.getElementById('partner-dropdown' + suffix);
+        document.getElementById('typSingle' + suffix).addEventListener('change', function () { if (this.checked) group.classList.add('hidden'); });
+        document.getElementById('typPar' + suffix).addEventListener('change', function () { if (this.checked) group.classList.remove('hidden'); });
+        input.addEventListener('input', function () {
           const q = this.value.toLowerCase();
           if (q.length < 2) { dropdown.style.display = 'none'; return; }
           const matches = discordMembersList().filter(m =>
-            m.userId.toLowerCase().includes(q) || m.displayName.toLowerCase().includes(q) || m.username.toLowerCase().includes(q)
+            m.displayName.toLowerCase().includes(q) || m.username.toLowerCase().includes(q)
           ).slice(0, 8);
           dropdown.innerHTML = matches.map(m =>
-            `<div class="autocomplete-item" data-user-id="${m.userId}" data-display-name="${m.displayName}" data-username="${m.username}">
-               <strong>${m.displayName}</strong><small>${m.username}</small>
+            `<div class="autocomplete-item" data-user-id="${oooEsc(m.userId)}" data-display-name="${oooEsc(m.displayName)}" data-username="${oooEsc(m.username)}">
+               <strong>${oooEsc(m.displayName)}</strong><small>${oooEsc(m.username)}</small>
              </div>`
           ).join('');
           dropdown.style.display = matches.length ? 'block' : 'none';
@@ -519,13 +518,16 @@
         dropdown.addEventListener('click', function (e) {
           const item = e.target.closest('.autocomplete-item');
           if (!item) return;
-          partnerInput.value = `${item.dataset.displayName} | ${item.dataset.username} | ${item.dataset.userId}`;
+          input.value = `${item.dataset.displayName} | ${item.dataset.username} | ${item.dataset.userId}`;
           dropdown.style.display = 'none';
         });
         document.addEventListener('click', function (e) {
-          if (!e.target.closest('#partnerDiscord')) dropdown.style.display = 'none';
+          if (e.target !== input) dropdown.style.display = 'none';
         });
+        return input;
       }
+      const partnerInput = setupPartnerField('');
+      const partnerInputG = setupPartnerField('G');
 
       function showPanel(id, html) {
         const el = document.getElementById(id);
@@ -727,6 +729,16 @@
         };
       }
 
+      // Čekací listina (2026-12-22) - náhradník dřív viděl jen "Jsi přihlášen" (a u placené
+      // akce i QR k platbě), takže nevěděl, že místo zatím nemá.
+      function showWaitlistPanel() {
+        document.getElementById('registration-block').classList.add('hidden');
+        showPanel('registration-info', `
+          <h4 style="margin-top:0;">Jsi na čekací listině</h4>
+          <p style="margin:0;">Akce je teď plná, zapsali jsme tě jako náhradníka. Teď nic neplať. Jakmile se uvolní místo, ozveme se ti.</p>
+        `);
+      }
+
       // Sdílené vyhodnocení "už je přihlášen/á" - stejná logika pro Discord i Google cestu,
       // liší se jen tím, podle čeho se řádek v Prihlasky hledá (user_id vs ooo_id).
       function renderRegistrationStatus(found, id, userName, idParam) {
@@ -740,6 +752,10 @@
         }
         if (found && found.needs_patron_approval) {
           showNeedsPatronApprovalPanel();
+          return;
+        }
+        if (found && found.is_waitlisted) {
+          showWaitlistPanel();
           return;
         }
         const p = parsePrihlaskaRow(found);
@@ -952,6 +968,7 @@
               event_id: event.event_id,
               typ_ucasti: typUcastiG, preference: selectedPrefs,
               telefon: telefonVal, instagram: instagramVal,
+              partner_discord: typUcastiG === 'par' && partnerInputG ? partnerInputG.value.trim() : '',
             }),
           })
             .then(r => r.json())
@@ -975,6 +992,7 @@
                   needs_questionnaire: data.needs_questionnaire,
                   questionnaire_url: data.questionnaire_url,
                   needs_patron_approval: data.needs_patron_approval,
+                  is_waitlisted: data.is_waitlisted,
                 }, data.ooo_id, data.name || data.email || '', 'ooo_id');
                 return;
               }
@@ -988,6 +1006,10 @@
               }
               if (data.needs_patron_approval) {
                 showNeedsPatronApprovalPanel();
+                return;
+              }
+              if (data.is_waitlisted) {
+                showWaitlistPanel();
                 return;
               }
               document.getElementById('registration-block').classList.add('hidden');
@@ -1011,7 +1033,7 @@
       if (discordForm) discordForm.addEventListener('submit', function (e) {
         e.preventDefault();
         const typUcasti = document.querySelector('input[name="typUcasti"]:checked').value;
-        const partner = partnerInput.value.trim();
+        const partner = typUcasti === 'par' ? partnerInput.value.trim() : '';
         const selectedPrefs = Array.from(document.querySelectorAll('input[name="pref"]:checked')).map(cb => cb.value);
         // Preference povinná, neexkluzivní případ (2026-09-18) - viz stejný komentář u
         // Google formuláře výš, "required" na checkboxu samotném by nedával smysl.
@@ -1059,18 +1081,21 @@
               alert('Chyba při registraci: ' + (data.error || 'neznámá chyba'));
               return;
             }
+            if (data.is_waitlisted) showWaitlistPanel();
+            else {
             document.getElementById('registration-block').classList.add('hidden');
             showPanel('registration-info', isFreeEvent
               ? freeEventHeadline
               : '<strong>Jsi přihlášen!</strong> Tvá přihláška byla úspěšně zaregistrována.' + payLaterHint);
+            }
 
-            if (user?.userId && event.discord_role_zajemce) {
+            if (user?.userId && event.discord_role_zajemce && !data.is_waitlisted) {
               fetch(API_BASE + '/api/members-register?' +
                 `user_id=${encodeURIComponent(user.userId)}&discord_session=${encodeURIComponent(user.discordSession || '')}&role_header=${encodeURIComponent(event.discord_role_zajemce)}`)
                 .catch(err => console.error('members-register error:', err));
             }
 
-            if (user?.userId && !isFreeEvent) {
+            if (user?.userId && !isFreeEvent && !data.is_waitlisted) {
               if (event.jednorazova === 'ano') {
                 loadPaymentInfo(user.discordSession, user.userName, typUcasti, 'final');
               } else {

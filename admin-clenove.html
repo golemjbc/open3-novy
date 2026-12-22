@@ -104,7 +104,7 @@
     </div>
   </footer>
 
-  <script src="assets/js/auth.js"></script>
+  <script src="assets/js/auth.js?v=20261222"></script>
   <script src="assets/js/profile-modal.js"></script>
   <script src="assets/js/member-modal.js"></script>
   <script>
@@ -136,12 +136,12 @@
             <tbody>
               ${list.map(m => `
                 <tr>
-                  <td data-label="Jméno">${memberAvatarImg(m.discord_id)}<button type="button" class="member-link" data-ooo="${m.ooo_id || ''}" data-discord="${m.discord_id || ''}">${m.jmeno || m.discord_username || m.email || m.ooo_id || m.discord_id}</button>${memberNameSuffixHtml(m.poznamka_admin)}</td>
-                  <td data-label="Discord">${m.discord_username ? '@' + m.discord_username : ''}</td>
-                  <td data-label="Kontakt">${m.email || ''}${m.telefon ? ' · ' + m.telefon : ''}</td>
-                  <td data-label="Role" class="member-roles-cell">${Object.keys(m.roles || {}).join(', ')}</td>
+                  <td data-label="Jméno">${memberAvatarImg(m.discord_id)}<button type="button" class="member-link" data-ooo="${m.ooo_id || ''}" data-discord="${m.discord_id || ''}">${oooEsc(m.jmeno || m.discord_username || m.email || m.ooo_id || m.discord_id)}</button>${memberNameSuffixHtml(m.poznamka_admin)}</td>
+                  <td data-label="Discord">${m.discord_username ? '@' + oooEsc(m.discord_username) : ''}</td>
+                  <td data-label="Kontakt">${oooEsc(m.email)}${m.telefon ? ' · ' + oooEsc(m.telefon) : ''}</td>
+                  <td data-label="Role" class="member-roles-cell">${oooEsc(Object.keys(m.roles || {}).join(', '))}</td>
                   <td data-label="Náhled">${m.discord_id
-                    ? `<button type="button" class="member-link" data-ghost-discord="${m.discord_id}" data-ghost-jmeno="${(m.jmeno || m.discord_username || m.ooo_id || '').replace(/"/g, '&quot;')}" title="Zobrazit web jako tenhle uživatel" style="font-size:1.1rem;">👻</button>`
+                    ? `<button type="button" class="member-link" data-ghost-discord="${m.discord_id}" data-ghost-jmeno="${oooEsc(m.jmeno || m.discord_username || m.ooo_id)}" title="Zobrazit web jako tenhle uživatel" style="font-size:1.1rem;">👻</button>`
                     : '<span class="form-hint" title="Přihlašuje se přes Google - náhled zatím jen pro Discord účty">—</span>'}</td>
                 </tr>
               `).join('')}
