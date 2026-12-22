@@ -372,11 +372,7 @@
 
       const user = getLoggedUser();
       if (!user || !user.userId) {
-        showGate('<h4 style="margin-top:0;">Musíš se nejdřív přihlásit</h4><p style="margin-bottom:0;">Přihlas se prosím přes Discord tlačítkem v hlavičce a vrať se zpátky na tuhle stránku.</p>');
-        return;
-      }
-      if (isGoogleUser(user)) {
-        showGate('<h4 style="margin-top:0;">Přihlas se přes Discord</h4><p style="margin-bottom:0;">Speed dating páruje účastníky podle Discord účtu - přihlas se prosím přes Discord, ne přes Google.</p>');
+        showGate('<h4 style="margin-top:0;">Musíš se nejdřív přihlásit</h4><p style="margin-bottom:0;">Přihlas se prosím tlačítkem v hlavičce a vrať se zpátky na tuhle stránku.</p>');
         return;
       }
       const identityPayload = getIdentityPayload(user);
