@@ -97,6 +97,8 @@ p { margin: 0 0 16px; color: var(--text-muted); }
   align-items: center;
   justify-content: center;
   gap: 8px;
+  font-family: inherit;
+  line-height: inherit;
   font-weight: 600;
   font-size: 0.95rem;
   padding: 12px 24px;
@@ -138,6 +140,7 @@ p { margin: 0 0 16px; color: var(--text-muted); }
   border-bottom: 1px solid var(--border);
 }
 .site-header .container {
+  width: 100%; /* zarovnání s obsahem stránky pod lištou */
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -340,6 +343,7 @@ p { margin: 0 0 16px; color: var(--text-muted); }
   font-weight: 600;
   font-size: 0.85rem;
   cursor: pointer;
+  font-family: inherit;
   color: var(--text);
   transition: all 0.15s ease;
 }
@@ -376,9 +380,9 @@ p { margin: 0 0 16px; color: var(--text-muted); }
 .event-card .body { padding: 20px; display: flex; flex-direction: column; gap: 8px; flex: 1; }
 .event-card .price { font-family: "Bebas Neue", "Arial Narrow", sans-serif; font-weight: 400; letter-spacing: 0.02em; color: var(--primary); font-size: 1.35rem; }
 .event-card .meta { font-size: 0.82rem; color: var(--text-muted); }
-.event-card .desc { font-size: 0.88rem; color: var(--text-muted); flex: 1;
+.event-card .desc { font-size: 0.88rem; color: var(--text-muted);
   display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
-.event-card .footer-row { margin-top: 8px; }
+.event-card .footer-row { margin-top: auto; padding-top: 8px; }
 .event-card .badge-video {
   position: absolute; top: 12px; right: 12px;
   background: rgba(0,0,0,0.6); color: #fff;
@@ -417,11 +421,9 @@ p { margin: 0 0 16px; color: var(--text-muted); }
   color: var(--text-muted);
   font-size: 1rem;
   line-height: 1.75;
-  column-width: 420px;
-  column-gap: 56px;
+  max-width: 760px;
 }
 .event-description .prose br { content: ""; display: block; margin-top: 10px; }
-@media (max-width: 760px) { .event-description .prose { column-width: auto; column-count: 1; } }
 
 .detail-grid {
   display: grid;
@@ -660,6 +662,7 @@ p { margin: 0 0 16px; color: var(--text-muted); }
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
 }
+.access-denied .btn { margin: 6px 4px; }
 
 /* ---------- How it works ---------- */
 .steps {
@@ -717,6 +720,19 @@ p { margin: 0 0 16px; color: var(--text-muted); }
 .footer-links a { color: #d8d7e6; font-size: 0.9rem; }
 .footer-links a:hover { color: #fff; }
 .footer-bottom { border-top: 1px solid rgba(255,255,255,0.1); padding-top: 20px; font-size: 0.8rem; color: #9998ac; text-align: center; }
+
+/* Mobil: míň prázdného místa nahoře a patička ve dvou sloupcích (2026-12-28) */
+@media (max-width: 640px) {
+  .hero { padding: 64px 0 56px; }
+  .section { padding: 44px 0; }
+  .site-header + .section { padding-top: 28px; }
+  .detail-hero { padding: 20px 0 56px; }
+  .filters { margin-bottom: 20px; }
+  .detail-card { padding: 24px; }
+  .event-description { margin-top: 40px; padding-top: 28px; }
+  .site-footer { margin-top: 48px; padding-top: 36px; }
+  .footer-links { display: grid; grid-template-columns: auto auto; gap: 14px 32px; }
+}
 
 /* ---------- Utility ---------- */
 .hidden { display: none !important; }

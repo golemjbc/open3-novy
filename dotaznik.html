@@ -18,7 +18,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="icon" href="favicon.ico">
-  <link rel="stylesheet" href="assets/css/style.css">
+  <link rel="stylesheet" href="assets/css/style.css?v=20261228b">
   <title>Vstupní dotazník — OOO Community</title>
   <script src="assets/js/analytics.js" defer></script>
 </head>
@@ -176,7 +176,7 @@
     </div>
   </footer>
 
-  <script src="assets/js/auth.js?v=20261228"></script>
+  <script src="assets/js/auth.js?v=20261228b"></script>
   <script src="assets/js/profile-modal.js"></script>
   <script>
     logPageView('dotaznik');
@@ -361,7 +361,7 @@
     }
 
     if (!user) {
-      showGate('<h4 style="margin-top:0;">Musíš se nejdřív přihlásit</h4><p style="margin-bottom:0;">Přihlas se prosím tlačítkem v hlavičce (Google nebo Discord) a vrať se zpátky na tuhle stránku.</p>');
+      showGate('<h4 style="margin-top:0;">Musíš se nejdřív přihlásit</h4><p>Přihlas se prosím přes Google nebo Discord, dotazník se pak otevře tady.</p><button type="button" class="btn btn-primary" data-login>Přihlásit se</button>');
     } else {
       loadingMessage.classList.remove('hidden');
       // Telefon/Instagram se předvyplní z profilu (members), pokud je systém už zná

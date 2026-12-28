@@ -458,6 +458,24 @@ function initAdminGroupNav() {
   pills.forEach(p => p.addEventListener('click', () => showGroup(p.dataset.group)));
 }
 
+// Akce v jednom dni: "23.1.2027 18:00–23:59" místo dvakrát stejného data (2026-12-28).
+// Vrátí '' když jde o víc dní - pak platí formatDateRange dané stránky.
+function sameDayRange(fromStr, toStr) {
+  const split = (s) => /^(\d{1,2}\.\s*\d{1,2}\.\s*\d{4})(?:\s+(\d{1,2}:\d{2}))?$/.exec((s || '').trim());
+  const from = split(fromStr);
+  const to = split(toStr);
+  if (!from || !to || from[1].replace(/\s/g, '') !== to[1].replace(/\s/g, '')) return '';
+  if (from[2] && to[2] && from[2] !== to[2]) return `${from[1]} ${from[2]}–${to[2]}`;
+  return from[2] ? `${from[1]} ${from[2]}` : from[1];
+}
+
+// Délka pruhu obsazenosti podle slovního pásma ze serveru, ať si pruh a text neodporují
+// (2026-12-28: "Začíná se to plnit" mělo pruh ze 70 %). Nikdy nevypadá prázdně.
+function occupancyWidth(obsazenost) {
+  const byText = { 'Spousta prostoru': 25, 'Začíná se to plnit': 50, 'Je to dost plné': 75, 'Začíná být těsno': 90, 'Obsazeno': 100 };
+  return byText[obsazenost.text] || obsazenost.fill;
+}
+
 function initAuthUI() {
   ghostBannerEnsure();
 
@@ -588,6 +606,13 @@ function initAuthUI() {
   // loginBtn je teď vidět jen odhlášený (přihlášený stav řeší #user-info + jeho menu),
   // takže tenhle klik je vždycky "chci se přihlásit".
   loginBtn.addEventListener('click', function (e) {
+    e.preventDefault();
+    showLoginChoiceModal();
+  });
+
+  // Tlačítka "Přihlásit se" přímo v obsahu stránky (2026-12-28) - stejné okno jako z hlavičky.
+  document.addEventListener('click', function (e) {
+    if (!e.target.closest || !e.target.closest('[data-login]')) return;
     e.preventDefault();
     showLoginChoiceModal();
   });

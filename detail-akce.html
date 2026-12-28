@@ -18,7 +18,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="icon" href="favicon.ico">
-  <link rel="stylesheet" href="assets/css/style.css">
+  <link rel="stylesheet" href="assets/css/style.css?v=20261228b">
   <title>Detail akce — OOO Community</title>
   <script src="assets/js/analytics.js" defer></script>
 </head>
@@ -71,7 +71,7 @@
     </div>
   </footer>
 
-  <script src="assets/js/auth.js?v=20261228"></script>
+  <script src="assets/js/auth.js?v=20261228b"></script>
   <script src="assets/js/profile-modal.js"></script>
   <script>
     // Po přihlášení přes hlavičku (na téhle stránce často z access-denied stavu, kdy
@@ -105,7 +105,7 @@
       const isFull = obsazenost.text === 'Obsazeno';
       return `
         <div class="occupancy">
-          <div class="occupancy-track"><div class="occupancy-fill" style="width:${obsazenost.fill}%"></div></div>
+          <div class="occupancy-track"><div class="occupancy-fill" style="width:${occupancyWidth(obsazenost)}%"></div></div>
           <div class="occupancy-text">Obsazenost: ${obsazenost.text}</div>
           ${isFull ? `<div class="occupancy-full-note">Akce je momentálně plná — klidně se přihlas jako náhradník. Ozveme se ti, pokud se uvolní místo, a budeme tě kontaktovat.</div>` : ''}
         </div>`;
@@ -126,6 +126,8 @@
       if (!fromStr && !toStr) return '';
       if (!fromStr) return toStr;
       if (!toStr) return fromStr;
+      const sameDay = sameDayRange(fromStr, toStr);
+      if (sameDay) return sameDay;
       const parse = (s) => {
         const parts = s.split('.').map(p => p.trim()).filter(Boolean);
         return parts.length >= 3 ? { day: parts[0], month: parts[1], year: parts[2] } : null;
@@ -213,7 +215,8 @@
               <p>${isLoggedIn
                 ? 'Na tuto akci nemáš potřebné oprávnění (' + (requiredRoles || '—') + ').'
                 : 'Pro zobrazení a přihlášení na tuto akci se nejdřív musíš přihlásit.'}</p>
-              <a href="akce.html" class="btn btn-primary">← Zpět na seznam akcí</a>
+              ${isLoggedIn ? '' : '<button type="button" class="btn btn-primary" data-login>Přihlásit se</button>'}
+              <a href="akce.html" class="btn ${isLoggedIn ? 'btn-primary' : 'btn-outline'}">← Zpět na seznam akcí</a>
             </div>`;
           return;
         }
@@ -355,7 +358,8 @@
                   return `
                     <div id="registration-block" class="status-panel info">
                       <h4 style="margin-top:0;">Máš zájem o účast?</h4>
-                      <p style="margin-bottom:0;">Pro přihlášení na akci se nejdřív přihlas do systému — tlačítko najdeš vpravo nahoře.</p>
+                      <p>Pro přihlášení na akci se nejdřív přihlas do systému.</p>
+                      <button type="button" class="btn btn-primary btn-block" data-login>Přihlásit se</button>
                     </div>`;
                 }
 

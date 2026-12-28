@@ -17,7 +17,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="icon" href="favicon.ico">
-  <link rel="stylesheet" href="assets/css/style.css">
+  <link rel="stylesheet" href="assets/css/style.css?v=20261228b">
   <title>Akce — OOO Community</title>
   <script src="assets/js/analytics.js" defer></script>
 </head>
@@ -97,7 +97,7 @@
     </div>
   </footer>
 
-  <script src="assets/js/auth.js?v=20261228"></script>
+  <script src="assets/js/auth.js?v=20261228b"></script>
   <script src="assets/js/profile-modal.js"></script>
   <script>
     logPageView('akce-list');
@@ -115,7 +115,7 @@
       const isFull = obsazenost.text === 'Obsazeno';
       return `
         <div class="occupancy">
-          <div class="occupancy-track"><div class="occupancy-fill" style="width:${obsazenost.fill}%"></div></div>
+          <div class="occupancy-track"><div class="occupancy-fill" style="width:${occupancyWidth(obsazenost)}%"></div></div>
           <div class="occupancy-text">Obsazenost: ${obsazenost.text}${isFull ? ' · lze se přihlásit jako náhradník' : ''}</div>
         </div>`;
     }
@@ -136,6 +136,8 @@
       if (!fromStr && !toStr) return '';
       if (!fromStr) return toStr;
       if (!toStr) return fromStr;
+      const sameDay = sameDayRange(fromStr, toStr);
+      if (sameDay) return sameDay;
       const parse = (s) => {
         const parts = s.split('.').map(p => p.trim()).filter(Boolean);
         return parts.length >= 3 ? { day: parts[0], month: parts[1], year: parts[2] } : null;
@@ -270,7 +272,7 @@
             } else if (canSee) {
               footer = `<a href="detail-akce.html?event_id=${encodeURIComponent(e.event_id)}" class="btn btn-primary btn-block">Detail &amp; přihlášení</a>`;
             } else if (!isLoggedIn) {
-              footer = `<span class="access-badge locked">Pro detail se musíš přihlásit</span>`;
+              footer = `<button type="button" class="btn btn-outline btn-block" data-login>Pro detail se přihlas</button>`;
             } else {
               footer = `<span class="access-badge role">Jen pro role: ${requiredRoles || '—'}</span>`;
             }

@@ -17,7 +17,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="icon" href="favicon.ico">
-  <link rel="stylesheet" href="assets/css/style.css">
+  <link rel="stylesheet" href="assets/css/style.css?v=20261228b">
   <title>Galerie — OOO Community</title>
   <script src="assets/js/analytics.js" defer></script>
 </head>
@@ -51,7 +51,7 @@
       <a href="galerie.html" class="back-link hidden" id="gallery-back-link">← Zpět na přehled galerií</a>
       <span class="eyebrow">Vzpomínky</span>
       <h1 id="gallery-title">Galerie akcí</h1>
-      <p class="form-hint" id="gallery-subtitle">Fotky a videa z proběhlých akcí. Neveřejné fotky vidí jen a účastníci dané akce.</p>
+      <p class="form-hint" id="gallery-subtitle">Fotky a videa z proběhlých akcí. Neveřejné fotky vidí jen Rada a účastníci dané akce.</p>
     </div>
   </section>
 
@@ -78,7 +78,7 @@
     </div>
   </footer>
 
-  <script src="assets/js/auth.js?v=20261228"></script>
+  <script src="assets/js/auth.js?v=20261228b"></script>
   <script src="assets/js/profile-modal.js"></script>
   <script>
     // Statistika: přehled galerií = "galerie", konkrétní galerie akce = "gallery:<event_id>"
@@ -107,6 +107,8 @@
       if (!fromStr && !toStr) return '';
       if (!fromStr) return toStr;
       if (!toStr) return fromStr;
+      const sameDay = sameDayRange(fromStr, toStr);
+      if (sameDay) return sameDay;
       const parse = (s) => {
         const parts = s.split('.').map(p => p.trim()).filter(Boolean);
         return parts.length >= 3 ? { day: parts[0], month: parts[1], year: parts[2] } : null;
