@@ -18,7 +18,7 @@
     const sameDay = from.d === to.d && from.m === to.m && from.y === to.y;
     let short = `${from.d}.${from.m}.`;
     if (!sameDay) short = from.m === to.m && from.y === to.y ? `${from.d}.–${to.d}.${to.m}.` : `${from.d}.${from.m}.–${to.d}.${to.m}.`;
-    const long = (sameDay && sameDayRange(e['datum od'], e.datum_do)) || (from.y === to.y ? short + to.y : `${from.d}.${from.m}.${from.y} – ${to.d}.${to.m}.${to.y}`);
+    const long = sameDayRange(e['datum od'], e.datum_do) || (from.y === to.y ? short + to.y : `${from.d}.${from.m}.${from.y} – ${to.d}.${to.m}.${to.y}`);
     const drive = /\/d\/([\w-]+)/.exec(e.obrazek || '');
     return {
       name: e.nazev || '', place: e['místo'] || '', from, end, long, regEnd: parse(e.registrace_konec),

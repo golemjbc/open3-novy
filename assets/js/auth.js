@@ -464,7 +464,11 @@ function sameDayRange(fromStr, toStr) {
   const split = (s) => /^(\d{1,2}\.\s*\d{1,2}\.\s*\d{4})(?:\s+(\d{1,2}:\d{2}))?$/.exec((s || '').trim());
   const from = split(fromStr);
   const to = split(toStr);
-  if (!from || !to || from[1].replace(/\s/g, '') !== to[1].replace(/\s/g, '')) return '';
+  if (!from || !to) return '';
+  // Večer s koncem po půlnoci (do 6:00 dalšího dne) se ukazuje jako jeden den: "18:00–1:00".
+  const day = (m) => { const p = m[1].split('.').map(Number); return Date.UTC(p[2], p[1] - 1, p[0]); };
+  const overnight = from[2] && to[2] && day(to) - day(from) === 86400000 && parseInt(to[2], 10) < 6;
+  if (from[1].replace(/\s/g, '') !== to[1].replace(/\s/g, '') && !overnight) return '';
   if (from[2] && to[2] && from[2] !== to[2]) return `${from[1]} ${from[2]}–${to[2]}`;
   return from[2] ? `${from[1]} ${from[2]}` : from[1];
 }
