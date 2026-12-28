@@ -71,7 +71,7 @@
     </div>
   </footer>
 
-  <script src="assets/js/auth.js?v=20261222"></script>
+  <script src="assets/js/auth.js?v=20261228"></script>
   <script src="assets/js/profile-modal.js"></script>
   <script>
     // Po přihlášení přes hlavičku (na téhle stránce často z access-denied stavu, kdy
@@ -178,7 +178,7 @@
       }).then(([events, members]) => {
         const event = events.find(ev => ev.event_id === eventId);
         if (!event) {
-          pageBody.innerHTML = '<div class="empty-state">Akce s ID ' + eventId + ' nebyla nalezena.</div>';
+          pageBody.innerHTML = '<div class="empty-state">Akce s ID ' + oooEsc(eventId) + ' nebyla nalezena.</div>';
           return;
         }
         logActivity('event_detail', event.event_id + ' - ' + (event.nazev || ''));
@@ -534,7 +534,6 @@
         el.innerHTML = html;
         el.classList.remove('hidden');
       }
-      function hidePanel(id) { document.getElementById(id).classList.add('hidden'); }
 
       // "Přidat do kalendáře" (2026-09-13/14, postupně vylepšováno) - v1 byl .ics
       // stavěný jako blob: URL + JS klik (nefungovalo na mobilní Opeře), v2 byl .ics

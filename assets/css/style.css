@@ -216,7 +216,6 @@ p { margin: 0 0 16px; color: var(--text-muted); }
 .user-menu-item:hover { background: var(--bg-alt); }
 .user-menu-item--danger:hover { background: #fdecea; color: #b42318; }
 
-.btn-uname { display: none; }
 
 .nav-toggle {
   display: none;

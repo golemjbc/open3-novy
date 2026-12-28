@@ -237,7 +237,8 @@ function logActivity(type, detail) {
   if (!user || !user.userId) return;
   fetch(API_BASE + '/api/log-activity', {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ who: user.userId, jmeno: user.userName, type, detail }),
+    // Kdo to je, pozná server z přihlášení (getIdentityPayload), jméno je jen záloha.
+    body: JSON.stringify({ ...getIdentityPayload(user), jmeno: user.userName, type, detail }),
   }).catch(() => {});
 }
 
@@ -253,7 +254,7 @@ function logPageView(pageKey) {
   if (!anonId) return;
   const user = getRealLoggedUser();
   const payload = { page_key: pageKey, anon_id: anonId };
-  if (user && user.userId) { payload.who = user.userId; payload.jmeno = user.userName; }
+  if (user && user.userId) Object.assign(payload, getIdentityPayload(user), { jmeno: user.userName });
   fetch(API_BASE + '/api/log-page-view', {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload),

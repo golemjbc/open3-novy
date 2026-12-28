@@ -421,7 +421,7 @@
     </div>
   </footer>
 
-  <script src="assets/js/auth.js?v=20261222"></script>
+  <script src="assets/js/auth.js?v=20261228"></script>
   <script src="assets/js/profile-modal.js"></script>
   <script src="assets/js/member-modal.js"></script>
   <script>
@@ -1048,10 +1048,6 @@
     document.getElementById('include-archived-toggle').addEventListener('change', () => {
       loadEvents().catch(err => alert('Chyba při načítání akcí: ' + err.message));
     });
-
-    function statusLabel(status) {
-      return (status || '').toUpperCase() === 'OK' ? '<span class="status-ok">OK</span>' : `<span class="status-pending">${status || '—'}</span>`;
-    }
 
     // Rozklad "Jméno | username | discord_id" (2026-09-17) - stejný formát, jaký zapisuje
     // autocomplete na webu i tenhle v modálu níž. `partnerName` pro čitelné zobrazení.

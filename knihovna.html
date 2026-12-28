@@ -326,7 +326,7 @@
     </div>
   </footer>
 
-  <script src="assets/js/auth.js?v=20261222"></script>
+  <script src="assets/js/auth.js?v=20261228"></script>
   <script src="assets/js/profile-modal.js"></script>
   <script>
     // Knihovna OOO - zjednodušená verze (2026-10-27, na žádost "snadné a moderní, s vítacím
@@ -393,7 +393,6 @@
     const canAdmin = () => !!(state.catalog && state.catalog.me && state.catalog.me.is_admin);
     const first = (s) => String(s || '').split(/\s+/)[0];
     function trackUrl(n) { return `https://tracking.packeta.com/cs/${encodeURIComponent(String(n).replace(/\s+/g, ''))}`; }
-    function pointText(p) { return p ? `${p.name}${p.address ? `, ${p.address}` : ''}${p.id ? ` (ID ${p.id})` : ''}` : ''; }
 
     // Obálka - fotka, nebo barevná "vazba" s názvem (barva podle názvu, ať se knihy liší).
     const PALETTE = [['#af3b6e', '#0a1045'], ['#0a1045', '#05b2dc'], ['#7e2a52', '#e07a5f'], ['#1b4332', '#52b788'], ['#3d348b', '#f18701'], ['#5f0f40', '#9a031e'], ['#264653', '#2a9d8f']];
