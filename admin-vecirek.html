@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="utf-8">
+  <meta name="referrer" content="no-referrer">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="icon" href="favicon.ico">
+  <link rel="stylesheet" href="assets/css/style.css?v=20261228b">
+  <title>Večírek — OOO Community</title>
+  <style>
+    .v-box { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; margin-bottom: 16px; overflow-x: auto; }
+    .v-box table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+    .v-box th, .v-box td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    .v-box input[type=number] { width: 70px; }
+    .v-akce { display: flex; gap: 10px; flex-wrap: wrap; }
+    #tisk { display: none; }
+    @media print {
+      body > *:not(#tisk) { display: none !important; }
+      #tisk { display: flex; flex-wrap: wrap; gap: 6mm; }
+      #tisk figure { width: 55mm; margin: 0; text-align: center; break-inside: avoid; border: 1px dashed #999; padding: 3mm; }
+      #tisk svg { width: 35mm; height: 35mm; }
+    }
+  </style>
+</head>
+<body>
+  <script src="assets/js/age-gate.js"></script>
+
+  <header class="site-header">
+    <div class="container">
+      <button class="nav-toggle" id="nav-toggle" aria-label="Menu">☰</button>
+      <a class="brand" href="index.html"><img src="assets/images/OOOlogo.png" alt="OOO logo"> <span>OOO Community</span></a>
+      <nav>
+        <ul class="nav-links" id="nav-links">
+          <li><a href="index.html">Domů</a></li>
+          <li><a href="akce.html">Akce</a></li>
+          <li><a href="galerie.html">Galerie</a></li>
+          <li><a href="pravidla.html">Pravidla</a></li>
+          <li><a href="contact.html">Kontakt</a></li>
+          <li id="nav-speed-dating" class="hidden"><a href="speed-dating-odpovedi.html">Dating</a></li>
+          <li id="nav-admin" class="hidden" data-self-managed="1"><a href="admin-akce.html" class="active">Administrace</a></li>
+        </ul>
+      </nav>
+      <div class="header-actions">
+        <div id="user-info"><img id="user-avatar" src="" alt=""><span id="user-name"></span></div>
+        <a id="login-button" href="#" class="btn btn-primary btn-sm">Přihlásit</a>
+      </div>
+    </div>
+  </header>
+
+  <section class="section">
+    <div class="container">
+      <p><a href="admin-akce.html">← Administrace</a></p>
+      <h1>Vánoční večírek</h1>
+      <div id="stav" class="status-panel info">Načítám…</div>
+      <div id="obsah"></div>
+    </div>
+  </section>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-bottom">© 2026 OOO Community z.s. — Design: Adam</div>
+    </div>
+  </footer>
+
+  <div id="tisk"></div>
+  <script src="assets/js/auth.js?v=20261228c"></script>
+  <script src="assets/js/profile-modal.js"></script>
+  <script>
+    const ODDELENI = { strategie: 'Strategický rozvoj', komunikace: 'Komunikace', fotografie: 'Kreativní fotografie', nemonogamne: 'Nemonogamně.cz', dotek: 'Dotek' };
+    const stav = document.getElementById('stav');
+    const obsah = document.getElementById('obsah');
+    let data = null;
+    window.onOooLogin = window.onOooLogout = () => location.reload();
+
+    async function nacti(extra = {}) {
+      stav.classList.remove('hidden');
+      stav.textContent = 'Načítám…';
+      try {
+        const res = await fetch(API_BASE + '/api/vecirek-admin', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ ...getIdentityPayload(getLoggedUser()), ...extra }),
+        });
+        const d = await res.json();
+        if (!d.ok) { stav.textContent = d.kod === 'prihlaseni' ? 'Přihlas se prosím tlačítkem v hlavičce.' : d.error; return; }
+        data = d;
+        stav.classList.add('hidden');
+        kresli();
+      } catch (e) { stav.textContent = 'Nepodařilo se načíst, zkus to znovu.'; }
+    }
+
+    const jidla = o => [...o.alergie, o.alergieText].filter(Boolean).join(', ');
+    const strava = o => [...o.strava, o.stravaText].filter(Boolean).join(', ');
+    const souhrn = seznamy => {
+      const n = {};
+      seznamy.flat().forEach(x => { n[x] = (n[x] || 0) + 1; });
+      return Object.entries(n).map(([k, v]) => `${oooEsc(k)}: <strong>${v}</strong>`).join(', ') || 'zatím nic';
+    };
+
+    function kresli() {
+      const os = [...data.osoby].sort((a, b) => a.jmeno.localeCompare(b.jmeno, 'cs'));
+      const bez = os.filter(o => !o.odd);
+      const jidlo = os.filter(o => jidla(o) || strava(o) || o.zavaznost);
+      obsah.innerHTML = `
+        <div class="v-box">
+          <h3>Oddělení</h3>
+          <p>Zaplaceno: <strong>${os.length}</strong> lidí. Výběr je <strong>${data.uzavreno ? 'uzavřený' : 'otevřený'}</strong>.</p>
+          <table><tr><th>Oddělení</th><th>Obsazeno</th><th>Kapacita</th><th>Lidé</th></tr>
+            ${Object.entries(ODDELENI).map(([id, n]) => `<tr><td>${n}</td><td>${data.oddeleni[id].obsazeno}</td>
+              <td><input type="number" class="form-control" min="0" max="200" data-kap="${id}" value="${data.oddeleni[id].kapacita}"></td>
+              <td>${os.filter(o => o.odd === id).map(o => oooEsc(o.jmeno)).join(', ')}</td></tr>`).join('')}
+          </table>
+          <p><strong>Ještě nevybrali (${bez.length}):</strong> ${bez.map(o => oooEsc(o.jmeno) + ' (' + oooEsc(o.prihlaska) + ')').join(', ') || 'všichni vybrali'}</p>
+          <div class="v-akce">
+            <button type="button" class="btn btn-primary btn-sm" data-akce="kapacita">Uložit kapacity</button>
+            <button type="button" class="btn btn-outline btn-sm" data-akce="zavrit">${data.uzavreno ? 'Znovu otevřít výběr' : 'Uzavřít výběr'}</button>
+          </div>
+        </div>
+        <div class="v-box">
+          <h3>Jídlo a alergie</h3>
+          <p>Alergie: ${souhrn(os.map(o => o.alergie))}</p>
+          <p>Strava: ${souhrn(os.map(o => o.strava))}</p>
+          <table><tr><th>Jméno</th><th>Alergie</th><th>Závažnost</th><th>Strava</th></tr>
+            ${jidlo.map(o => `<tr><td>${oooEsc(o.jmeno)}<br><small>${oooEsc(o.prihlaska)}</small></td><td>${oooEsc(jidla(o))}</td><td>${oooEsc(o.zavaznost)}</td><td>${oooEsc(strava(o))}</td></tr>`).join('')}
+          </table>
+          <div class="v-akce" style="margin-top:10px;">
+            <button type="button" class="btn btn-outline btn-sm" data-akce="csv-jidlo">Stáhnout pro catering</button>
+            <button type="button" class="btn btn-outline btn-sm" data-akce="smazat">Smazat údaje o jídle (po akci)</button>
+          </div>
+        </div>
+        <div class="v-box">
+          <h3>Jmenovky</h3>
+          <table><tr><th>Jméno</th><th>Přihláška</th><th>Oddělení</th><th>Slabosti</th><th>Hláška</th></tr>
+            ${os.map(o => `<tr><td>${oooEsc(o.jmeno)}</td><td>${oooEsc(o.prihlaska)}</td><td>${ODDELENI[o.odd] || '—'}</td><td>${oooEsc(o.speciality.join(', '))}</td><td>${oooEsc(o.hlaska)}</td></tr>`).join('')}
+          </table>
+          <div class="v-akce" style="margin-top:10px;">
+            <button type="button" class="btn btn-primary btn-sm" data-akce="csv">Stáhnout pro tisk</button>
+            <button type="button" class="btn btn-outline btn-sm" data-akce="tisk">Vytisknout QR kódy</button>
+          </div>
+        </div>
+        <div class="v-box">
+          <h3>Přihlášení bez platby (${data.nezaplaceno.length})</h3>
+          <p>${data.nezaplaceno.map(o => oooEsc(o.jmeno) + ' (' + oooEsc(o.prihlaska) + ')').join(', ') || 'nikdo'}</p>
+        </div>`;
+      document.getElementById('tisk').innerHTML = os.map(o => `<figure>${o.qr_svg}<figcaption>${oooEsc(o.jmeno)}</figcaption></figure>`).join('');
+    }
+
+    function stahni(nazev, radky) {
+      // Buňka začínající = + - @ by se v Excelu spustila jako vzorec.
+      const bunka = v => { let s = (v ?? '').toString(); if (/^[=+\-@]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; };
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob(['\ufeff' + radky.map(r => r.map(bunka).join(';')).join('\r\n')], { type: 'text/csv;charset=utf-8' }));
+      a.download = nazev;
+      a.click();
+    }
+
+    obsah.addEventListener('click', e => {
+      const akce = e.target.closest('button')?.dataset.akce;
+      if (!akce) return;
+      if (akce === 'kapacita') nacti({ akce: 'nastaveni', kapacita: Object.fromEntries([...obsah.querySelectorAll('[data-kap]')].map(i => [i.dataset.kap, parseInt(i.value, 10)])) });
+      if (akce === 'zavrit' && confirm(data.uzavreno ? 'Znovu otevřít výběr oddělení?' : 'Uzavřít výběr oddělení? Lidé ho pak nezmění.')) nacti({ akce: 'nastaveni', uzavreno: !data.uzavreno });
+      if (akce === 'smazat' && confirm('Opravdu smazat všem alergie a stravu? Nejde to vrátit.')) nacti({ akce: 'smazat_jidlo', potvrzeni: 'SMAZAT' });
+      if (akce === 'csv') stahni('jmenovky-A27-1.csv', [['Jméno', 'Přihláška', 'Oddělení', 'Slabosti', 'Hláška', 'QR adresa'], ...data.osoby.map(o => [o.jmeno, o.prihlaska, ODDELENI[o.odd] || '', o.speciality.join(', '), o.hlaska, o.qr])]);
+      if (akce === 'csv-jidlo') stahni('catering-A27-1.csv', [['Jméno', 'Přihláška', 'Alergie', 'Závažnost', 'Strava'], ...data.osoby.filter(o => jidla(o) || strava(o) || o.zavaznost).map(o => [o.jmeno, o.prihlaska, jidla(o), o.zavaznost, strava(o)])]);
+      if (akce === 'tisk') window.print();
+    });
+
+    const user = getLoggedUser();
+    if (!user || !user.userId || isSessionExpired(user)) stav.textContent = 'Přihlas se prosím tlačítkem v hlavičce.';
+    else {
+      document.getElementById('nav-admin')?.classList.remove('hidden');
+      nacti();
+    }
+  </script>
+</body>
+</html>
